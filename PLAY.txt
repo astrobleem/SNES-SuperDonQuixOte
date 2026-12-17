@@ -1,0 +1,28 @@
+SUPER DON QUIX-OTE  |  SNES MSU-1  |  Playtest build
+
+Copy the distribution folder to an FXPAK Pro or sd2snes card.
+Keep SuperDonQuixOte.sfc, SuperDonQuixOte.msu and all 137 .pcm files
+together. Launch the .sfc file. In Snes9x, extract the ZIP first.
+
+Press START to skip the opening. Press SELECT at the title to choose a
+mode, then START to play. Watch the top center of the screen.
+
+  Arrow        Tap that direction on the D-pad.
+  Sword + A    Tap A or B.
+  START        Pause or resume. While paused, SELECT returns to the title.
+
+Release the button between moves, even for repeated arrows. You only
+need one tap per cue. The blue bars turn red as time runs out.
+
+  ASSIST       Longer prompts. You can correct a wrong input before timeout.
+  ARCADE       Follow the prompts. A wrong move or timeout costs one life.
+  EXPERT       No prompts. The timing is tighter. Learn the rooms first.
+
+You start with three lives and earn an extra life at 100,000 points.
+After a miss, you see the missed cue and retry the current room.
+You can continue after losing your last life. Press START within ten
+seconds to keep playing or B to end the game.
+
+The film comes from the supplied DAPHNE capture. The SNES version
+uses a fixed room order and reconstructed timing. The modes, graphics
+above the film, sounds for player input and continues are SNES additions.

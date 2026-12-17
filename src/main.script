@@ -1,0 +1,374 @@
+  SCRIPT main
+.ACCU 16
+.INDEX 16
+  .def cpMsu hashPtr.1
+  .def cpSpc hashPtr.2
+
+  NEW Spc.CLS.PTR cpSpc
+  lda #0
+  CALL Spc.SpcIssueSamplePackUpload.MTD cpSpc
+  NEW Brightness.CLS.PTR objBrightness
+  lda #BRIGHTNESS.NONE
+  CALL Brightness.set.MTD objBrightness
+  NEW Msu1.CLS.PTR cpMsu
+  jsr cp.ui.init
+  ; Give the HUD atlas its own upload before scheduling the first picture.
+  stz.w cpState
+  jsr SavePC
+  rep #$31
+  lda.w cpState
+  bne +
+  inc.w cpState
+  rts
++ jsr q.opening
+  lda #1
+  jsr GLOBAL.checkFrameReachedSavePc
+  lda #BRIGHTNESS.FULL
+  CALL Brightness.set.MTD objBrightness
+
+  jsr SavePC
+  rep #$31
+  jsr cp.tick
+  jsr cp.ui.draw
+  rts
+
+; The MSU chapters are the attract reel, animated title, 23 contiguous
+; success edits, game over, victory hold and the individual loss clips.
+q.opening:
+  ldx #cpEndVars-cpBegin-2
+- stz.w cpBegin,x
+  dex
+  dex
+  bpl -
+  lda #1
+  sta.w cpDifficulty
+  lda #60
+  ldx.w pointerTop
+  cpx #VIDEO.TOP.PAL
+  bne +
+  lda #50
++ sta.w cpSecond
+q.attract:
+  stz.w cpState
+  lda #0
+  jmp cp.show
+
+q.title:
+  lda #1
+  sta.w cpState
+  stz.w cpRoom
+  stz.w cpScore
+  stz.w cpLives
+  stz.w cpExtra
+  lda #1
+  jmp cp.show
+
+cp.show:
+  sta.w cpIndex
+  stz.w cpClock
+  stz.w cpTicks
+  stz.w cpMeter
+  stz.w cpPaused
+  stz.w cpBonus
+  stz.w cpFlash
+  lda.w cpState
+  cmp #3
+  beq +
+    stz.w cpCue
++ lda.w cpIndex
+  CALL Msu1.playVideo.MTD cpMsu
+  rts
+
+cp.tick:
+  rep #$31
+  lda.w GLOBAL.currentFrame
+  bne +
+    rts
++ dec a
+  sta.w cpClock
+  lda.w inputDevice.trigger
+  sta.w cpButtons
+  lda.w cpFlash
+  beq +
+  dec.w cpFlash
++ lda.w cpState
+  asl a
+  tax
+  jmp (q.states,x)
+q.states:
+  .dw q.intro,q.menu,q.play,q.death,q.continue,q.finish,q.over
+
+q.intro:
+  lda.w cpButtons
+  bit #JOY_BUTTON_START | JOY_BUTTON_A | JOY_BUTTON_B
+  bne q.goTitle
+  CALL Msu1.isDone.MTD cpMsu
+  bcs q.goTitle
+  rts
+q.goTitle:
+  jmp q.title
+
+q.menu:
+  lda.w cpButtons
+  bit #JOY_BUTTON_START | JOY_BUTTON_A
+  bne q.new
+  bit #JOY_BUTTON_SELECT | JOY_DIR_RIGHT | JOY_DIR_LEFT
+  bne q.mode
+  inc.w cpTicks
+  lda.w cpTicks
+  cmp #1500
+  bcc +
+  jmp q.attract
++ rts
+q.mode:
+  stz.w cpTicks
+  bit #JOY_DIR_LEFT
+  beq +
+  inc.w cpDifficulty
++ inc.w cpDifficulty
+  lda.w cpDifficulty
+  cmp #3
+  bcc +
+  sbc #3
++ sta.w cpDifficulty
+  lda #0
+  CALL Spc.SpcPlaySoundEffect.MTD cpSpc
+  rts
+q.new:
+  lda #3
+  sta.w cpLives
+  lda.w cpDifficulty
+  asl a
+  sta.w cpOff
+  asl a
+  clc
+  adc.w cpOff
+  sta.w cpOff
+  stz.w cpRoom
+q.advance:
+  inc.w cpRoom
+  stz.w cpHighWater
+  stz.w cpLost
+q.retry:
+  lda #2
+  sta.w cpState
+  lda.w cpRoom
+  asl a
+  asl a
+  asl a
+  tax
+  lda.l cpData,x
+  sta.w cpRow
+  lda.l cpData+2,x
+  sta.w cpEnd
+  lda.l cpData+4,x
+  sta.w cpReward
+  lda.w cpRoom
+  inc a
+  jmp cp.show
+
+q.play:
+  lda.w cpButtons
+  bit #JOY_BUTTON_START
+  beq q.pauseCheck
+  lda.w cpPaused
+  beq q.pause
+  stz.w cpPaused
+  CALL Msu1.resume.MTD cpMsu
+  rts
+q.pause:
+  inc.w cpPaused
+  CALL Msu1.pause.MTD cpMsu
+  rts
+q.pauseCheck:
+  lda.w cpPaused
+  beq q.events
+  lda.w cpButtons
+  bit #JOY_BUTTON_SELECT
+  beq +
+  jmp q.title
++ rts
+
+; Rows reference the uninterrupted success edit. The clock only advances
+; when a *complete* image is displayed, including across long card seeks.
+q.events:
+  lda.w cpRow
+  cmp.w cpEnd
+  bcc +
+  jmp q.complete
++ clc
+  adc.w cpOff
+  tax
+  lda.w cpClock
+  cmp.l cpData+10,x
+  bcs +
+  rts
++ lda.l cpData+12,x
+  sec
+  sbc.w cpClock
+  bcs +
+  jmp q.missed
++ clc
+  adc.l cpData+14,x
+  tax
+  lda.l cpData,x
+  and #$ff
+  sta.w cpMeter
+  ldx.w cpRow
+  lda.l cpData,x
+  sta.w cpCue
+  ; Normalize the two face buttons to the cabinet's single action.
+  ; Only rising edges count. Holding a direction cannot clear a second cue.
+  lda.w cpButtons
+  and #JOY_DIR_UP | JOY_DIR_DOWN | JOY_DIR_LEFT | JOY_DIR_RIGHT | JOY_BUTTON_A | JOY_BUTTON_B
+  bne +
+  rts
++ bit #JOY_BUTTON_B
+  beq +
+  and #$7fff
+  ora #JOY_BUTTON_A
++ stz.w cpBonus
+  cmp.l cpData+2,x
+  beq q.correct
+  cmp.l cpData+4,x
+  beq q.secret
+  lda.w cpDifficulty
+  cmp #1
+  beq +
+  jmp q.missed
++ rts
+
+q.secret:
+  inc.w cpBonus
+q.correct:
+  stz.w cpCue
+  stz.w cpMeter
+  lda #15
+  sta.w cpFlash
+  ; A retry starts at the beginning of this room. Each event can only
+  ; pay once, even when a different input was used on the first attempt.
+  cpx.w cpHighWater
+  bcc q.replay
+  lda.l cpData+6,x
+  ldy.w cpBonus
+  beq +
+  clc
+  adc #200
++ jsr q.add
+  lda.w cpRow
+  clc
+  adc #32
+  sta.w cpHighWater
+  bra q.next
+q.replay:
+  stz.w cpBonus
+q.next:
+  lda.w cpRow
+  clc
+  adc #32
+  sta.w cpRow
+  lda.w cpBonus
+  CALL Spc.SpcPlaySoundEffect.MTD cpSpc
+  rts
+
+q.add:
+  clc
+  adc.w cpScore
+  sta.w cpScore
+  cmp #2000
+  bcc +
+  lda.w cpExtra
+  bne +
+  inc.w cpExtra
+  inc.w cpLives
++ rts
+
+q.missed:
+  inc.w cpLost
+  dec.w cpLives
+  lda #3
+  sta.w cpState
+  lda #2
+  CALL Spc.SpcPlaySoundEffect.MTD cpSpc
+  ldx.w cpRow
+  lda.l cpData,x
+  sta.w cpCue
+  lda.l cpData+8,x
+  jmp cp.show
+
+q.complete:
+  CALL Msu1.isDone.MTD cpMsu
+  bcs +
+  rts
++ lda.w cpRoom
+  cmp #23
+  beq q.win
+  lda.w cpLost
+  bne +
+    lda.w cpReward
+    jsr q.add
++ jmp q.advance
+
+q.win:
+  lda.w cpLives
+  sta.w cpFinal
+- lda.w cpReward
+  jsr q.add
+  dec.w cpFinal
+  bne -
+  lda #5
+  sta.w cpState
+  lda #26
+  jmp cp.show
+
+q.death:
+  CALL Msu1.isDone.MTD cpMsu
+  bcs +
+  rts
++ lda.w cpLives
+  beq +
+  jmp q.retry
++ stz.w cpCue
+  lda #4
+  sta.w cpState
+  lda #10
+  sta.w cpTimer
+  lda.w cpSecond
+  sta.w cpTicks
+  rts
+
+q.continue:
+  lda.w cpButtons
+  bit #JOY_BUTTON_B
+  bne q.gameOver
+  bit #JOY_BUTTON_START | JOY_BUTTON_A
+  beq +
+    lda #3
+    sta.w cpLives
+    jmp q.retry
++ dec.w cpTicks
+  bne +
+  lda.w cpSecond
+  sta.w cpTicks
+  dec.w cpTimer
+  beq q.gameOver
++ rts
+
+q.gameOver:
+  lda #6
+  sta.w cpState
+  lda #25
+  jmp cp.show
+
+q.over:
+  CALL Msu1.isDone.MTD cpMsu
+  bcc q.finish
+  jmp q.title
+q.finish:
+  lda.w cpButtons
+  bit #JOY_BUTTON_START | JOY_BUTTON_A | JOY_BUTTON_B
+  beq +
+  jmp q.title
++ rts
+
+.include "src/cp_ui.inc"
