@@ -1,0 +1,44 @@
+name: Publish Super Don Quix-Ote v0.1
+on:
+  push:
+    branches: ['publish/super-don-quix-ote-v0.1']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a6433d8d09bef3ce453c7eaa3734933bb4820d42
+          persist-credentials: false
+      - name: Build and test ROM
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install Pillow==13.0.0 numpy==2.3.5
+          make -j4 test PYTHON=.venv/bin/python
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("distribution/SuperDonQuixOte.sfc").read_bytes()
+          assert len(data) >= 65536 and len(data) % 32768 == 0
+          checksum = int.from_bytes(data[0xffde:0xffe0], 'little')
+          assert checksum == sum(data) % 65536
+          assert checksum ^ int.from_bytes(data[0xffdc:0xffde], 'little') == 65535
+          PY
+      - name: Publish ROM and verify the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'END'
+          **ROM only.** Download `SuperDonQuixOte.sfc` and put it in the same folder as your existing `.msu` file and 137 numbered `.pcm` tracks.
+
+          For a first install, follow the [media setup guide](https://github.com/astrobleem/SNES-SuperDonQuixOte/blob/v0.1/BUILD.md) to prepare your own video and audio.
+
+          Choose Assist, Arcade or Expert with Select at the title screen. Press Start to play. Use the D-pad to move and A or B for the sword.
+          END
+          gh release create v0.1 distribution/SuperDonQuixOte.sfc --target a6433d8d09bef3ce453c7eaa3734933bb4820d42 --title 'Super Don Quix-Ote v0.1 for SNES MSU-1' --notes-file "$RUNNER_TEMP/notes.md" --latest
+          test "$(gh release view v0.1 --json assets --jq '.assets[].name')" = SuperDonQuixOte.sfc
+          gh release download v0.1 -p SuperDonQuixOte.sfc -D "$RUNNER_TEMP"
+          cmp distribution/SuperDonQuixOte.sfc "$RUNNER_TEMP/SuperDonQuixOte.sfc"
+          sha256sum distribution/SuperDonQuixOte.sfc
