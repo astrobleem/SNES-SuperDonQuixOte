@@ -5,10 +5,18 @@ uses the DAPHNE video and stereo audio from your copy of Super Don Quix-Ote.
 It includes the animated title, 23 rooms, 156 timed decisions, 14 secret
 inputs, 110 failure sequences and the ending.
 
-See [PLAY.txt](PLAY.txt) for controls. [BUILD.md](BUILD.md) covers Windows,
-Linux, split archives and the exact media checks. The repository includes the
-SNES source, assembler and media converter. Build the ROM locally and
-supply your own video and audio. No arcade ROM is needed.
+## Download & play
+
+### First-time players: two downloads
+
+1. [**Download the ROM (v0.1)**](https://github.com/astrobleem/SNES-SuperDonQuixOte/releases/download/v0.1/SuperDonQuixOte.sfc)
+2. [**Download the media converter ZIP**](https://github.com/astrobleem/SNES-SuperDonQuixOte/releases/download/converter-v0.1/SuperDonQuixOte-Converter.zip) — no source checkout, WSL, or ROM assembly needed.
+
+Extract the converter, place the separately downloaded ROM next to `ConvertGame.cmd`, and follow `START-HERE.txt`. Supply your own matching DAPHNE `sdq.daphne` folder, inner ZIP, or three split ZIP parts. Install Python 3.10+ with Pillow, NumPy and FFmpeg; Windows users can drag the folder or archive onto `ConvertGame.cmd`. Keep the ROM, MSU file and all 137 PCM tracks together in `distribution/`. The original film and soundtrack are not included; no arcade ROM is needed.
+
+### Already have a working set of MSU/PCM files?
+
+Download the matching ROM above and replace the SFC only. Keep the existing media files and saves. See [PLAY.txt](PLAY.txt) for controls and [BUILD.md](BUILD.md) for source development and the exact supported capture.
 
 ## Playing
 

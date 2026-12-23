@@ -4,6 +4,10 @@ The assembler and linker in this repository run on x86-64 Linux. Windows
 users can build through WSL. Allow about 3 GB for temporary media, the
 frame cache and the completed game. No arcade ROM is needed.
 
+## First-time players
+
+The [standalone converter ZIP](https://github.com/astrobleem/SNES-SuperDonQuixOte/releases/download/converter-v0.1/SuperDonQuixOte-Converter.zip) works with the separate v0.1 ROM. Extract the converter, put the ROM beside ConvertGame.cmd, then follow START-HERE.txt. This route needs Python, Pillow, NumPy and FFmpeg but not WSL or an assembler. The remainder of this guide is for rebuilding the ROM from source.
+
 ## Set up Linux or WSL
 
 Use GNU Make, 64-bit Python 3.10 or newer, NumPy, Pillow and FFmpeg with

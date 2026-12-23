@@ -1,0 +1,28 @@
+Super Don Quix-Ote for SNES MSU-1 - converter for v0.1
+
+1. Extract the complete Converter ZIP into a writable folder.
+   Download the separate matching ROM and put it next to ConvertGame.cmd:
+   https://github.com/astrobleem/SNES-SuperDonQuixOte/releases/download/v0.1/SuperDonQuixOte.sfc
+2. Install Python 3.10+ (64-bit), Pillow, NumPy and FFmpeg.
+   From the extracted folder run:
+   python -m pip install -r requirements.txt
+   FFmpeg: https://ffmpeg.org/download.html
+   Put ffmpeg.exe on PATH or next to ConvertGame.cmd (Windows).
+3. Use your own matching DAPHNE capture: sdq.daphne folder containing
+   sdq.m2v and sdq.ogg, the inner ZIP, or the first .zip.001 part with
+   the other two parts alongside it. The converter checks the capture
+   bytes and CRC against the exact timing edition; arbitrary footage
+   will not work.
+4. Windows: drag your .zip.001, inner ZIP, or sdq.daphne folder onto
+   ConvertGame.cmd. The launcher also finds the conventional input
+   names beside it when double-clicked.
+   Linux, or command line on Windows:
+   python tools/build_game.py "/path/to/sdq.daphne" --rom SuperDonQuixOte.sfc
+5. Allow several GB of free space and time. Success means 137 chapters,
+   with the ROM, .msu and all 137 PCM tracks in distribution/.
+   Copy the complete distribution folder to your MSU-1 cartridge or
+   open the SFC with a compatible emulator.
+
+No WSL, assembler, source checkout or ROM rebuild is required for this
+converter-only route. The original film and soundtrack are not included.
+Existing players with matching MSU and PCM assets need only the ROM.
